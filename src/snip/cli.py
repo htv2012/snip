@@ -10,6 +10,8 @@ import sys
 import tempfile
 from typing import List
 
+import simple_term_menu
+
 from . import config, snip
 from .pathtools import is_empty_dir
 
@@ -22,25 +24,13 @@ def select_file(root: pathlib.Path):
     if is_empty_dir(root):
         raise ValueError(f"Data directory {root} is empty")
 
-    # TODO: Handle case where fzf not found better
-    if not shutil.which("fzf"):
-        raise ValueError("fzf is not found, please install")
-
-    here = os.getcwd()
-    os.chdir(root)
-
-    with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as stdout:
-        subprocess.run(
-            ["fzf"],
-            text=True,
-            stdout=stdout,
-        )
-        stdout.seek(0)
-        selected = stdout.read().strip()
-        LOGGER.debug("selected=%r", selected)
-
-    os.chdir(here)
-    return selected
+    files_list = [f.name for f in root.iterdir()]
+    menu = simple_term_menu.TerminalMenu(
+        files_list,
+        title="Select a snippet. Type / to search",
+    )
+    index = menu.show()
+    return files_list[index]
 
 
 def parse_command_line(args: List[str] = None):
