@@ -16,7 +16,13 @@ LOGGER = logging.getLogger("root.cli")
 
 
 def select_file(root: pathlib.Path):
-    """Select a file from data dir using fzf."""
+    """Select a file from root."""
+
+    def preview_file(name: str):
+        """Preview a file given by `name` under the root dir."""
+        nonlocal root
+        return (root / name).read_text()
+
     if is_empty_dir(root):
         raise ValueError(f"Data directory {root} is empty")
 
@@ -24,6 +30,7 @@ def select_file(root: pathlib.Path):
     menu = simple_term_menu.TerminalMenu(
         menu_entries=files_list,
         title=["Select a snippet", "Type / to search", "Ctrl+C, q, or Esc to quit"],
+        preview_command=preview_file,
     )
     index = menu.show()
 
