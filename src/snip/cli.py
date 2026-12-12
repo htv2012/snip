@@ -2,13 +2,11 @@ import argparse
 import importlib.metadata
 import logging
 import logging.config
-import os
 import pathlib
-import shutil
-import subprocess
 import sys
-import tempfile
 from typing import List
+
+import simple_term_menu
 
 from . import config, snip
 from .pathtools import is_empty_dir
@@ -18,29 +16,28 @@ LOGGER = logging.getLogger("root.cli")
 
 
 def select_file(root: pathlib.Path):
-    """Select a file from data dir using fzf."""
+    """Select a file from root."""
+
+    def preview_file(name: str):
+        """Preview a file given by `name` under the root dir."""
+        nonlocal root
+        return (root / name).read_text()
+
     if is_empty_dir(root):
         raise ValueError(f"Data directory {root} is empty")
 
-    # TODO: Handle case where fzf not found better
-    if not shutil.which("fzf"):
-        raise ValueError("fzf is not found, please install")
+    files_list = [f.name for f in root.iterdir()]
+    menu = simple_term_menu.TerminalMenu(
+        menu_entries=files_list,
+        title=["Select a snippet", "Type / to search", "Ctrl+C, q, or Esc to quit"],
+        preview_command=preview_file,
+    )
+    index = menu.show()
 
-    here = os.getcwd()
-    os.chdir(root)
-
-    with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as stdout:
-        subprocess.run(
-            ["fzf"],
-            text=True,
-            stdout=stdout,
-        )
-        stdout.seek(0)
-        selected = stdout.read().strip()
-        LOGGER.debug("selected=%r", selected)
-
-    os.chdir(here)
-    return selected
+    if index is None:
+        # User pressed Esc, q, or Ctrl+C
+        raise ValueError("No snippet selected")
+    return files_list[index]
 
 
 def parse_command_line(args: List[str] = None):
