@@ -2,12 +2,8 @@ import argparse
 import importlib.metadata
 import logging
 import logging.config
-import os
 import pathlib
-import shutil
-import subprocess
 import sys
-import tempfile
 from typing import List
 
 import simple_term_menu
@@ -26,10 +22,14 @@ def select_file(root: pathlib.Path):
 
     files_list = [f.name for f in root.iterdir()]
     menu = simple_term_menu.TerminalMenu(
-        files_list,
-        title="Select a snippet. Type / to search",
+        menu_entries=files_list,
+        title=["Select a snippet", "Type / to search", "Ctrl+C, q, or Esc to quit"],
     )
     index = menu.show()
+
+    if index is None:
+        # User pressed Esc, q, or Ctrl+C
+        raise ValueError("No snippet selected")
     return files_list[index]
 
 
